@@ -120,69 +120,87 @@ function playerDetailStats(p){
  const games=Number(p.games)||0;const keys=[['POINTS', 'points'],['REBONDS','totalRb'],['PASSES','assists'],['3 POINTS','threeFg'],['INTERCEPTIONS','steals'],['CONTRES','blocks'],['MINUTES','minutesPg']];
  return keys.map(([label,key])=>statCard(label,avg(perGame(p,key)))).join('');
 }
-const ESPN_PLAYER_SEARCH='https://site.web.api.espn.com/apis/search/v2';
-const ESPN_ATHLETE_WEB='https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/';
+const ESPN_TEAM_IDS={ATL:1,BOS:2,BKN:17,CHA:30,CHI:4,CLE:5,DAL:6,DEN:7,DET:8,GS:9,GSW:9,HOU:10,IND:11,LAC:12,LAL:13,MEM:29,MIA:14,MIL:15,MIN:16,NO:3,NOP:3,NY:18,NYK:18,OKC:25,ORL:19,PHI:20,PHX:21,POR:22,SAC:23,SA:24,SAS:24,TOR:28,UTA:26,UTAH:26,WSH:27,WAS:27};
 const athleteCache={};
 function normPlayerName(v){return String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim()}
-function collectAthletes(node,out=[]){
+function findRosterAthletes(node,out=[]){
  if(!node||typeof node!=='object')return out;
- if(Array.isArray(node)){node.forEach(x=>collectAthletes(x,out));return out}
- const type=String(node.type||node.typeName||node.category||'').toLowerCase();
- const name=node.displayName||node.fullName||node.name||node.title;
- const id=node.id||node.athleteId;
- if(id&&name&&(type.includes('athlete')||node.headshot||node.sport||node.league))out.push(node);
- Object.values(node).forEach(v=>{if(v&&typeof v==='object')collectAthletes(v,out)});
+ if(Array.isArray(node)){node.forEach(x=>findRosterAthletes(x,out));return out}
+ if(node.id&&(node.fullName||node.displayName||node.firstName)&& (node.headshot||node.links||node.position))out.push(node);
+ Object.values(node).forEach(v=>{if(v&&typeof v==='object')findRosterAthletes(v,out)});
  return out;
 }
 async function resolveAthlete(p){
  const key=normPlayerName(p.playerName)+'|'+String(p.team||'');
  if(athleteCache[key])return athleteCache[key];
- let candidates=[];
- const url=ESPN_PLAYER_SEARCH+'?query='+encodeURIComponent(p.playerName)+'&limit=10&sport=basketball&league=nba';
- const res=await fetch(url,{headers:{'Accept':'application/json'}});
- if(res.ok){const data=await res.json();candidates=collectAthletes(data)}
- const exact=candidates.find(a=>normPlayerName(a.displayName||a.fullName||a.name)===normPlayerName(p.playerName));
- const chosen=exact||candidates.find(a=>normPlayerName(a.displayName||a.fullName||a.name).includes(normPlayerName(p.playerName)));
- if(!chosen)throw new Error('Profil ESPN introuvable pour '+p.playerName);
- const athlete={id:String(chosen.id||chosen.athleteId),name:chosen.displayName||chosen.fullName||chosen.name,headshot:chosen.headshot?.href||chosen.headshot||chosen.image?.href||chosen.image||''};
- if(!athlete.headshot)athlete.headshot='https://a.espncdn.com/i/headshots/nba/players/full/'+athlete.id+'.png';
+ let athlete=null;
+ const teamId=ESPN_TEAM_IDS[String(p.team||'').toUpperCase()];
+ if(teamId){
+  const rosterRes=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+teamId+'/roster',{headers:{'Accept':'application/json'}});
+  if(rosterRes.ok){
+   const roster=await rosterRes.json();
+   const list=findRosterAthletes(roster);
+   const exact=list.find(a=>normPlayerName(a.fullName||a.displayName||a.firstName+' '+a.lastName)===normPlayerName(p.playerName));
+   const match=exact||list.find(a=>normPlayerName(a.fullName||a.displayName||'').includes(normPlayerName(p.playerName)));
+   if(match){
+    const links=Array.isArray(match.links)?match.links:[];
+    const head=match.headshot?.href||match.headshot?.url||match.headshot||links.find(x=>x.rel?.includes('headshot'))?.href||'';
+    athlete={id:String(match.id),name:match.fullName||match.displayName||p.playerName,headshot:typeof head==='string'?head:''};
+   }
+  }
+ }
+ // The NBA_Go player id is the NBA Stats player id, suitable for the NBA CDN image URL.
+ if(!athlete&&p.id)athlete={id:'',name:p.playerName,headshot:'https://cdn.nba.com/headshots/nba/latest/260x190/'+encodeURIComponent(p.id)+'.png'};
+ if(athlete&&!athlete.headshot&&p.id)athlete.headshot='https://cdn.nba.com/headshots/nba/latest/260x190/'+encodeURIComponent(p.id)+'.png';
+ if(!athlete)throw new Error('Profil introuvable pour '+p.playerName);
  athleteCache[key]=athlete;return athlete;
 }
 function findGameLogRows(data){
- const possible=[];
+ const labels=data?.labels||data?.names||data?.displayNames||[];
+ const events=data?.events||data?.gameLog?.events||[];
+ if(Array.isArray(events)&&events.length)return {events,labels,names:data?.names||[]};
+ let best=null;
  function walk(node){
   if(!node||typeof node!=='object')return;
   if(Array.isArray(node)){node.forEach(walk);return}
-  if(Array.isArray(node.events)&&node.events.length)possible.push({events:node.events,labels:node.labels||node.names||node.statistics?.labels||[],names:node.names||node.statistics?.names||[]});
+  if(Array.isArray(node.events)&&node.events.length&&(!best||node.events.length>best.events.length))best={events:node.events,labels:node.labels||labels,names:node.names||data?.names||[]};
   Object.values(node).forEach(v=>{if(v&&typeof v==='object')walk(v)});
  }
- walk(data);
- return possible.sort((a,b)=>b.events.length-a.events.length)[0]||null;
+ walk(data);return best;
 }
 function renderRecentGames(log){
- if(!log?.events?.length)return '<div class="empty">Historique des matchs indisponible pour cette saison.</div>';
- const labels=log.labels.length?log.labels:log.names;
+ if(!log?.events?.length)return '<div class="empty">Aucun historique disponible pour cette saison.</div>';
+ const labels=log.labels||[],names=log.names||[];
  const rows=log.events.slice(-10).reverse();
- return '<div class="table-scroll"><table class="detail-table"><thead><tr><th>Date</th><th>Adversaire / résultat</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead><tbody>'+rows.map(e=>{
-  const vals=Array.isArray(e.stats)?e.stats:(Array.isArray(e.statistics)?e.statistics:[]);
-  const get=(keys,fallback)=>{const i=labels.findIndex(l=>keys.some(k=>String(l).toLowerCase().includes(k)));return i>=0?(vals[i]??'—'):(e[fallback]??'—')};
-  const date=e.gameDate||e.date||e.eventDate||e.shortName||'—';
-  const opponent=e.opponent?.abbreviation||e.opponent?.displayName||e.opponent||e.opponentName||e.name||'';
-  return '<tr><td>'+safeText(date?String(date).slice(0,10):'—')+'</td><td>'+safeText(opponent||e.gameResult||'—')+'</td><td>'+safeText(get(['minutes','min'],'minutes'))+'</td><td><b>'+safeText(get(['points','pts'],'points'))+'</b></td><td>'+safeText(get(['rebounds','reb'],'rebounds'))+'</td><td>'+safeText(get(['assists','ast'],'assists'))+'</td><td>'+safeText(get(['three point field goals','3pt','3pm'],'threePointersMade'))+'</td></tr>';
+ const cell=(e,keys,fallback)=>{const vals=Array.isArray(e.stats)?e.stats:(Array.isArray(e.statistics)?e.statistics:[]);const labelSet=names.length?names:labels;let i=labelSet.findIndex(l=>keys.some(k=>String(l).toLowerCase().includes(k)));if(i<0)i=labels.findIndex(l=>keys.some(k=>String(l).toLowerCase().includes(k)));const offset=Math.max(0,labels.length-vals.length);const idx=i>=0&&i>=offset?i-offset:i;let v=idx>=0&&idx<vals.length?vals[idx]:e[fallback];return v??'—'};
+ return '<div class="table-scroll"><table class="detail-table"><thead><tr><th>Date</th><th>Adversaire</th><th>Rés.</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead><tbody>'+rows.map(e=>{
+  const opp=e.opponent?.abbreviation||e.opponent?.displayName||e.opponent?.name||e.opponentName||'—';
+  const date=e.date||e.gameDate||e.eventDate||'—';
+  const dateLabel=date==='—'?'—':new Date(date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  return '<tr><td>'+safeText(dateLabel)+'</td><td>'+safeText(opp)+'</td><td>'+safeText(e.gameResult||e.result||'—')+'</td><td>'+safeText(cell(e,['minutes','min'],'minutes'))+'</td><td><b>'+safeText(cell(e,['points','pts'],'points'))+'</b></td><td>'+safeText(cell(e,['rebounds','reb'],'rebounds'))+'</td><td>'+safeText(cell(e,['assists','ast'],'assists'))+'</td><td>'+safeText(cell(e,['threepointsmade','3pm','3pt'],'threePointsMade'))+'</td></tr>';
  }).join('')+'</tbody></table></div>';
 }
 async function loadPlayerRecent(p,index,athlete){
- const season=Number(document.getElementById('playerSeason').value)||new Date().getFullYear();
+ const selectedSeason=Number(document.getElementById('playerSeason').value)||new Date().getFullYear();
+ const espnSeason=selectedSeason+1;
  const photo=document.getElementById('playerHeroPhoto');
- if(photo&&athlete.headshot){photo.src=athlete.headshot;photo.onerror=()=>{photo.style.display='none';document.getElementById('playerPhotoFallback').style.display='flex'}}
+ const fallback=document.getElementById('playerPhotoFallback');
+ if(photo&&athlete.headshot){photo.src=athlete.headshot;photo.style.display='block';photo.onerror=()=>{photo.onerror=null;photo.src='https://a.espncdn.com/i/headshots/nba/players/full/'+athlete.id+'.png';if(!athlete.id){photo.style.display='none';if(fallback)fallback.style.display='flex'}}}
  const status=document.getElementById('recentGamesStatus');if(status)status.textContent='Récupération des 10 derniers matchs…';
+ const target=document.getElementById('recentGamesContent');
  try{
-  const res=await fetch(ESPN_ATHLETE_WEB+encodeURIComponent(athlete.id)+'/gamelog?season='+season+'&seasontype=2',{headers:{'Accept':'application/json'}});
+  if(!athlete.id)throw new Error('Identifiant ESPN indisponible pour le game log');
+  const url='https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/'+encodeURIComponent(athlete.id)+'/gamelog?season='+espnSeason+'&seasontype=2';
+  const res=await fetch(url,{headers:{'Accept':'application/json'}});
   if(!res.ok)throw new Error('Game log ESPN '+res.status);
   const data=await res.json();const log=findGameLogRows(data);
-  const target=document.getElementById('recentGamesContent');if(target)target.innerHTML=renderRecentGames(log);
-  if(status)status.textContent=log?.events?.length?'Historique ESPN · '+Math.min(10,log.events.length)+' derniers matchs':'Aucun historique renvoyé pour cette saison.';
- }catch(e){if(status)status.textContent='Historique match par match indisponible pour le moment.';console.warn('ESPN gamelog:',e)}
+  if(target)target.innerHTML=renderRecentGames(log);
+  if(status)status.textContent=log?.events?.length?'Historique ESPN · '+Math.min(10,log.events.length)+' derniers matchs':'Aucun match retourné pour la saison '+selectedSeason+'-'+String(espnSeason).slice(-2)+'.';
+ }catch(e){
+  if(status)status.textContent='Historique ESPN indisponible pour le moment.';
+  if(target)target.innerHTML='<div class="empty">Impossible de charger les 10 derniers matchs. La fiche saison reste disponible.</div>';
+  console.warn('ESPN gamelog:',e);
+ }
 }
 function openPlayer(index){
  const p=allPlayers[index];if(!p)return;
@@ -201,7 +219,11 @@ function openPlayer(index){
  html+='<div class="note">Photo et historique issus des services publics ESPN. Si un joueur n’est pas reconnu ou si ESPN ne publie pas sa photo, la fiche conserve un visuel de remplacement.</div>';
  html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button onclick="selectPlayerForProps('+index+')">Analyser ses Player Props</button></div>';
  showDetail(html);
- resolveAthlete(p).then(a=>loadPlayerRecent(p,index,a)).catch(e=>{const st=document.getElementById('recentGamesStatus');if(st)st.textContent='Profil photo / historique non trouvé dans ESPN pour ce joueur.';console.warn('ESPN athlete lookup:',e)});
+ resolveAthlete(p).then(a=>loadPlayerRecent(p,index,a)).catch(e=>{
+  const st=document.getElementById('recentGamesStatus');if(st)st.textContent='Photo / profil indisponible depuis ESPN.';
+  const target=document.getElementById('recentGamesContent');if(target)target.innerHTML='<div class="empty">Le profil ESPN de ce joueur n’a pas pu être retrouvé. Réessaie plus tard.</div>';
+  console.warn('ESPN athlete lookup:',e)
+ });
 }
 function selectPlayerForProps(index){const p=allPlayers[index];if(!p)return;populatePropPlayers();document.getElementById('propPlayer').value=p.playerName+'|'+p.team;go('props',document.querySelectorAll('.nav button')[4]);closeDetail()}
 function summaryStatValue(stats,patterns){
