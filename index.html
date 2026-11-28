@@ -127,7 +127,7 @@ function openPlayer(index){
  html+='<div class="detail-section">Production par match</div><div class="detail-grid">'+playerDetailStats(p)+'</div>';
  html+='<div class="detail-section">Indicateurs avancés</div><div class="detail-grid">'+(p.advanced?statCard('PER',avg(Number(adv.per)||0))+statCard('TRUE SHOOTING',avg((Number(adv.tsPercent)||0)*100)+'%')+statCard('USAGE',avg(Number(adv.usagePercent)||0)+'%')+statCard('VORP',avg(Number(adv.vorp)||0)):statCard('DONNÉES AVANCÉES','Indisponibles'))+'</div>';
  html+='<div class="note">Données de saison issues de l’API communautaire. Les moyennes sont calculées à partir des totaux et des matchs joués. Cette fiche ne contient pas encore l’historique match par match.</div>';
- html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button onclick="document.getElementById(\'propPlayer\').value='+JSON.stringify(p.playerName+'|'+p.team)+';go(\'props\',document.querySelectorAll(\'.nav button\')[4]);closeDetail()">Analyser ses Player Props</button></div>';
+ html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button onclick="selectPlayerForProps('+index+')">Analyser ses Player Props</button></div>';
  showDetail(html);
 }
 function selectPlayerForProps(index){const p=allPlayers[index];if(!p)return;populatePropPlayers();document.getElementById('propPlayer').value=p.playerName+'|'+p.team;go('props',document.querySelectorAll('.nav button')[4]);closeDetail()}
