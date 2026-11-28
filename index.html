@@ -154,6 +154,7 @@ function bindDraggableMatchupLine(chartMax){
 }
 function renderMatchupChartSummaryOnly(){
  const rows=activePlayerLog.slice(-activeWindow),vals=rows.map(g=>logStat(g,activeMarket)),hits=vals.filter(v=>v>=activeCut).length,rate=vals.length?Math.round(hits/vals.length*100):0;
+ document.querySelectorAll('#matchupBars .matchup-bar-col').forEach((col,i)=>{const bar=col.querySelector('.matchup-bar');if(!bar||vals[i]===undefined)return;bar.classList.toggle('over',vals[i]>=activeCut);bar.classList.toggle('under',vals[i]<activeCut)});
  const sum=document.getElementById('matchupSummary');if(sum)sum.innerHTML='<div class="detail-grid">'+statCard('AU-DESSUS',hits+'/'+vals.length)+statCard('RÉUSSITE',rate+'%')+statCard('MOYENNE',avg(vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0))+'</div>';
  const list=document.getElementById('matchupGameRows');if(list)list.innerHTML=rows.slice().reverse().map(g=>'<div class="matchup-game-row"><span>'+safeText(g.date||g.gameDate||'—')+' · '+safeText(g.opponent?.abbreviation||g.opponent||g.matchup||'—')+'</span><b>'+logStat(g,activeMarket)+'</b><span class="'+(logStat(g,activeMarket)>=activeCut?'good':'bad')+'">'+(logStat(g,activeMarket)>=activeCut?'AU-DESSUS':'EN-DESSOUS')+'</span></div>').join('');
 }
