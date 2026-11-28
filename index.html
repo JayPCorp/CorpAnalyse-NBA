@@ -140,29 +140,62 @@ async function resolveAthlete(p){
  return {id:String(a.id),headshot:a.headshot?.href||a.headshot?.url||a.headshot||''};
 }
 function normalizeLog(d){
- const labels=d?.names||d?.labels||d?.displayNames||[],events=d?.events||d?.gameLog?.events||[];
- const fieldMap={min:'minutes',minutes:'minutes',pts:'points',points:'points',reb:'rebounds',rebounds:'rebounds',ast:'assists',assists:'assists',stl:'steals',steals:'steals',blk:'blocks',blocks:'blocks',to:'turnovers',tov:'turnovers',turnovers:'turnovers',fg3m:'threepointsmade',threepointsmade:'threepointsmade','3pm':'threepointsmade',oreb:'offensiverebounds',offensiverebounds:'offensiverebounds',dreb:'defensiverebounds',defensiverebounds:'defensiverebounds'};
- const numeric=(v)=>{if(v===null||v===undefined||v==='')return null;const m=String(v).trim().match(/^-?\\d+(?:\\.\\d+)?/);return m?Number(m[0]):null};
- const attach=(event,statLabels,values)=>{
-  const out={...event},clean=(statLabels||[]).map(x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''));
-  let offset=Math.max(0,clean.length-(values||[]).length);
-  clean.slice(offset).forEach((key,i)=>{const target=fieldMap[key],v=values[i];if(target&&v!==undefined){const n=numeric(v);if(n!==null)out[target]=n}});
-  if(out.points===undefined&&out.pts!==undefined)out.points=numeric(out.pts);
-  if(out.threepointsmade===undefined&&out.threePointsMade!==undefined)out.threepointsmade=numeric(out.threePointsMade);
-  return out;
+ const topLabels=d?.names||d?.statNames||d?.labels||d?.displayNames||[];
+ const fieldMap={min:'minutes',minutes:'minutes',pts:'points',points:'points',reb:'rebounds',rebounds:'rebounds',ast:'assists',assists:'assists',stl:'steals',steals:'steals',blk:'blocks',blocks:'blocks',to:'turnovers',tov:'turnovers',turnovers:'turnovers',fg3m:'threepointsmade',threepointsmade:'threepointsmade','3pm':'threepointsmade','3pt':'threepointsmade','3ptm':'threepointsmade',oreb:'offensiverebounds',offensiverebounds:'offensiverebounds',dreb:'defensiverebounds',defensiverebounds:'defensiverebounds'};
+ const keyOf=x=>String(typeof x==='object'&&x!==null?(x.abbreviation||x.name||x.displayName||x.shortDisplayName||x.label||''):x??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const numberOf=v=>{if(v===null||v===undefined||v==='')return null;if(typeof v==='object'&&v!==null)v=v.displayValue??v.value??v.statValue??v.text??null;if(v===null||v===undefined||v==='')return null;const m=String(v).trim().match(/^-?\d+(?:\.\d+)?/);return m?Number(m[0]):null};
+ const labelsOf=(holder,fallback)=>holder?.names||holder?.statNames||holder?.labels||holder?.displayNames||holder?.columns||fallback||[];
+ const mapOne=(out,key,value)=>{const k=keyOf(key),target=fieldMap[k],n=numberOf(value);if(target&&n!==null){out[target]=n;return true}return false};
+ const attach=(event,labels,rawStats)=>{
+  const out={...(event||{})};let mapped=0;const values=rawStats??event?.stats??event?.statistics??event?.values??[];
+  const cols=Array.isArray(labels)?labels:[];
+  if(Array.isArray(values)){
+   if(values.length&&values.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&(v.name||v.abbreviation||v.displayName||v.label))){
+    values.forEach(v=>{if(mapOne(out,v.abbreviation||v.name||v.displayName||v.label,v.value??v.displayValue??v.statValue))mapped++});
+   }else{
+    const offset=Math.max(0,cols.length-values.length);
+    cols.slice(offset).forEach((label,i)=>{if(mapOne(out,label,values[i]))mapped++});
+   }
+  }else if(values&&typeof values==='object'){
+   Object.entries(values).forEach(([key,value])=>{
+    if(/^\d+$/.test(key)&&cols[Number(key)]!==undefined){if(mapOne(out,cols[Number(key)],value))mapped++}
+    else if(mapOne(out,key,value))mapped++;
+   });
+  }
+  // Some ESPN payload versions put standard stats directly on the game object.
+  Object.entries(fieldMap).forEach(([source,target])=>{
+   if(out[target]===undefined&&out[source]!==undefined){const n=numberOf(out[source]);if(n!==null){out[target]=n;mapped++}}
+  });
+  if(out.points===undefined&&out.pts!==undefined){const n=numberOf(out.pts);if(n!==null){out.points=n;mapped++}}
+  if(out.threepointsmade===undefined&&out.threePointsMade!==undefined){const n=numberOf(out.threePointsMade);if(n!==null){out.threepointsmade=n;mapped++}}
+  return {event:out,mapped};
  };
- if(Array.isArray(events)&&events.length){
-  const out=events.map(e=>attach(e,labels,e.stats||e.statistics||[]));
-  if(out.some(e=>e.points!==undefined||e.rebounds!==undefined||e.assists!==undefined))return{labels,events:out};
+ const flatEvents=Array.isArray(d?.events)?d.events:(Array.isArray(d?.games)?d.games:(Array.isArray(d?.gameLog?.events)?d.gameLog.events:[]));
+ if(flatEvents.length){
+  const parsed=flatEvents.map(e=>attach(e,labelsOf(e,topLabels),e.stats??e.statistics??e.values));
+  if(parsed.some(x=>x.mapped>0))return {labels:topLabels,events:parsed.map(x=>x.event)};
  }
- // ESPN's newer response nests stat rows in seasonTypes/categories and metadata in an event dictionary.
- const metadata=d?.events&& !Array.isArray(d.events)?d.events:{};
+ const metadata=d?.events&&typeof d.events==='object'&&!Array.isArray(d.events)?d.events:{};
  const rows=[];
- (d?.seasonTypes||[]).forEach(st=>(st.categories||[]).forEach(cat=>(cat.events||[]).forEach(row=>{
-  const meta=metadata[row.eventId]||metadata[String(row.eventId)]||{};
-  rows.push(attach({...meta,id:row.eventId},cat.labels||labels,row.stats||[]));
- })));
- if(rows.length)return{labels,events:rows};
+ (d?.seasonTypes||[]).forEach(st=>{
+  (st.categories||[]).forEach(cat=>{
+   const labels=labelsOf(cat,labelsOf(st,topLabels));
+   const rawRows=Array.isArray(cat.events)?cat.events:(cat.events&&typeof cat.events==='object'?Object.entries(cat.events).map(([eventId,row])=>({eventId,...row})):[]);
+   rawRows.forEach(row=>{
+    const id=row.eventId??row.id??row.event?.id;
+    const meta=metadata[id]||metadata[String(id)]||{};
+    const parsed=attach({...meta,...row,id:id??meta.id},labels,row.stats??row.statistics??row.values);
+    if(parsed.mapped>0)rows.push(parsed.event);
+   });
+  });
+ });
+ if(rows.length)return {labels:topLabels,events:rows};
+ // Last-resort format: a dictionary of games, each with a keyed stats object.
+ if(metadata&&Object.keys(metadata).length){
+  const direct=Object.entries(metadata).map(([id,event])=>attach({...event,id:event.id||id},topLabels,event.stats??event.statistics));
+  const valid=direct.filter(x=>x.mapped>0);
+  if(valid.length)return {labels:topLabels,events:valid.map(x=>x.event)};
+ }
  return null;
 }
 function logStat(g,k){const map={PTS:['points','pts'],REB:['rebounds','reb'],AST:['assists','ast'],'3PTS':['threepointsmade','fg3m','3pm'],STL:['steals','stl'],BLK:['blocks','blk'],TOV:['turnovers','tov'],PRA:['pra']};for(const key of map[k]||[k.toLowerCase()])if(g[key]!==undefined)return Number(g[key])||0;if(k==='PRA')return logStat(g,'PTS')+logStat(g,'REB')+logStat(g,'AST');const vals=g.stats||g.statistics||[],labs=g.labels||g.names||[],i=labs.findIndex(x=>(map[k]||[]).some(z=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'').includes(z)));return i>=0?Number(vals[i])||0:0}
