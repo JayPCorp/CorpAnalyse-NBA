@@ -62,10 +62,12 @@
 @media(max-width:600px){.detail-backdrop{padding:0;align-items:flex-end}.detail-panel{width:100%;max-height:92vh;border-radius:20px 20px 0 0;padding:17px 13px}.detail-title{font-size:20px}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.detail-stat{padding:11px}.detail-stat strong{font-size:21px}.detail-two{grid-template-columns:1fr}.detail-table{font-size:11px}.detail-table th,.detail-table td{padding:8px 5px}}
 
 .player-hero{display:flex;align-items:center;gap:18px;background:linear-gradient(120deg,#1a2a43,#101827);border:1px solid #2b3b55;border-radius:15px;padding:15px;margin:8px 0 16px}.player-photo-wrap{position:relative;width:112px;height:112px;flex:0 0 112px;border-radius:14px;overflow:hidden;background:linear-gradient(145deg,#293a55,#111a2a);display:flex;align-items:center;justify-content:center}.player-photo-wrap img{width:100%;height:100%;object-fit:cover;object-position:top center;position:relative;z-index:1}.player-photo-fallback{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:40px}.player-hero-info{min-width:0}.table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.table-scroll .detail-table{min-width:520px}@media(max-width:600px){.player-hero{gap:12px;padding:11px}.player-photo-wrap{width:88px;height:88px;flex-basis:88px}.player-hero-info .detail-title{font-size:19px}}
+
+.gauge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.player-gauge{background:#0b1423;border:1px solid #293952;border-radius:12px;padding:12px;min-width:0}.gauge-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.gauge-head b{font-size:12px;color:#c4cde0}.gauge-head strong{font-size:16px}.gauge-track{height:10px;background:#26344a;border-radius:12px;overflow:hidden;margin-top:9px}.gauge-fill{height:100%;background:linear-gradient(90deg,#8068c7,#49c99b);border-radius:12px}.gauge-foot{font-size:9px;color:var(--muted);margin-top:5px}@media(max-width:600px){.gauge-grid{grid-template-columns:1fr}}
 </style></head><body><div class="app"><aside class="side"><div class="logo">CORP<span>ANALYSE</span></div><p class="sub">NBA DATA INTELLIGENCE</p><nav class="nav"><button class="active" onclick="go('home',this)">◈ Vue d'ensemble</button><button onclick="go('games',this)">▣ Matchs</button><button onclick="go('players',this)">◉ Joueurs & stats</button><button onclick="go('teams',this)">▥ Équipes</button><button onclick="go('props',this)">⌁ Player props</button><button onclick="go('model',this)">✳ Projections</button><button onclick="go('tracking',this)">◷ Suivi des paris</button></nav></aside><main><header class="top"><div><div class="eyebrow">CORP ANALYSE NBA / CENTRE DE CONTRÔLE</div><div class="h1" id="heading">Vue d'ensemble</div><div class="muted">Analyses rationnelles des matchs, joueurs et marchés NBA.</div></div><div class="status" id="feedStatus">● Calendrier ESPN · connexion en cours</div></header>
 <section id="home" class="page active"><div class="grid"><div class="card"><div class="label">Matchs du jour</div><div class="metric">—</div><div class="muted">Calendrier réel à connecter</div></div><div class="card"><div class="label">Joueurs suivis</div><div class="metric">—</div><div class="muted">Statistiques joueurs chargées depuis la source publique</div></div><div class="card"><div class="label">Projections calculées</div><div class="metric">—</div><div class="muted">Aucune projection fictive</div></div><div class="card"><div class="label">Données</div><div class="metric" style="color:var(--gold)">À connecter</div><div class="muted">Flux calendrier et statistiques</div></div></div><div class="section"><h2>Matchs NBA du jour</h2><span class="tag">FLUX PUBLIC</span></div><div class="card"><div class="game-tools"><button onclick="shiftDate(-1)">← Veille</button><input id="gameDate" type="date" onchange="syncDateAndLoad(this.value)"><button onclick="shiftDate(1)">Lendemain →</button><button onclick="loadGames()">↻ Actualiser</button></div><div id="homeGames" class="game-list"><div class="empty">Chargement du calendrier NBA…</div></div><div class="source-line">Source : ESPN, flux public non officiel. Horaires selon le fuseau de votre appareil.</div></div><div class="section"><h2>Tableau de bord</h2><span class="tag">CORPANALYSE NBA</span></div><div class="card"><p>Une plateforme dédiée aux matchs NBA, aux statistiques individuelles et collectives, aux player props, aux projections et au suivi des performances.</p><p class="muted">Les statistiques, cotes et analyses ne seront affichées qu'après connexion de sources fiables. Aucun chiffre fictif ne sera présenté comme réel.</p></div><div class="section"><h2>Notre méthode d'analyse</h2><span class="tag">4 étapes</span></div><div class="grid"><div class="card"><b>01 · Projection</b><p class="muted">Minutes, rythme, rôle et production attendue.</p></div><div class="card"><b>02 · Contexte</b><p class="muted">Adversaire, blessures, calendrier et domicile/extérieur.</p></div><div class="card"><b>03 · Incertitude</b><p class="muted">Probabilités, variance et taille de l'échantillon.</p></div><div class="card"><b>04 · Valeur</b><p class="muted">Comparer projection, ligne et cote bookmaker.</p></div></div><div class="note">Certaines intégrations restent manuelles : blessures, compositions officielles et cotes Winamax. Les projections sont indicatives et dépendent des données disponibles. Les paris sportifs comportent un risque de perte.</div></section>
 <section id="games" class="page"><div class="card"><h2>Centre des matchs NBA</h2><p class="muted">Calendrier et scores actualisés depuis le flux public ESPN.</p><div class="game-tools"><button onclick="shiftDate(-1)">← Veille</button><input id="gamesDate" type="date" onchange="syncDateAndLoad(this.value)"><button onclick="shiftDate(1)">Lendemain →</button><button onclick="loadGames()">↻ Actualiser</button></div><div id="gamesList" class="game-list"><div class="empty">Chargement du calendrier NBA…</div></div><div class="source-line">Source : ESPN (API publique non officielle, susceptible d’évoluer). Aucun match n’est inventé.</div></div></section>
-<section id="players" class="page"><div class="card"><h2>Explorateur joueurs · saison régulière</h2><p class="muted">Statistiques de saison issues d'une API communautaire, retraitées en moyennes par match (cumul ÷ matchs joués). Filtre local sur les joueurs chargés.</p><div class="filters"><input id="playerSearch" placeholder="Rechercher un joueur…" oninput="filterPlayers()"><select id="playerTeam" onchange="filterPlayers()"><option value="">Toutes les équipes</option></select><select id="playerSort" onchange="loadPlayers()"><option value="points">Points / match</option><option value="total_rb">Rebonds / match</option><option value="assists">Passes / match</option><option value="three_fg">3 points / match</option><option value="steals">Interceptions / match</option><option value="blocks">Contres / match</option></select><select id="playerSeason" onchange="loadPlayers()"><option value="2026">2026-27</option><option value="2025">2025-26</option><option value="2024">2024-25</option></select><button onclick="loadPlayers()">↻ Actualiser</button></div><div class="note">Historique match par match : intégration en cours de validation. Les moyennes saison restent disponibles.</div><div id="playersStatus" class="source-line">Chargement des statistiques…</div><div id="playersTable" class="game-list"><div class="empty">Chargement des joueurs…</div></div><div class="source-line">Source : NBA_Go API (miroir communautaire public, sans clé API). Moyennes calculées à partir des totaux et du nombre de matchs ; données susceptibles d'être incomplètes ou retardées.</div></div></section>
+<section id="players" class="page"><div class="card"><h2>Explorateur joueurs · saison régulière</h2><p class="muted">Statistiques de saison issues d'une API communautaire, retraitées en moyennes par match (cumul ÷ matchs joués). Filtre local sur les joueurs chargés.</p><div class="filters"><input id="playerSearch" placeholder="Rechercher un joueur…" oninput="filterPlayers()"><select id="playerTeam" onchange="filterPlayers()"><option value="">Toutes les équipes</option></select><select id="playerSort" onchange="filterPlayers()"><option value="points">Trier : points / match</option><option value="total_rb">Trier : rebonds / match</option><option value="assists">Trier : passes / match</option><option value="three_fg">Trier : 3 points / match</option><option value="steals">Trier : interceptions / match</option><option value="blocks">Trier : contres / match</option><option value="turnovers">Trier : pertes de balle / match</option><option value="minutes_pg">Trier : minutes / match</option><option value="three_percent">Trier : 3P %</option><option value="field_percent">Trier : FG %</option><option value="ft_percent">Trier : LF %</option></select><select id="playerSeason" onchange="loadPlayers()"><option value="2026">2026-27</option><option value="2025">2025-26</option><option value="2024">2024-25</option></select><button onclick="loadPlayers()">↻ Actualiser</button></div><div class="note">Historique match par match : intégration en cours de validation. Les moyennes saison restent disponibles.</div><div id="playersStatus" class="source-line">Chargement des statistiques…</div><div id="playersTable" class="game-list"><div class="empty">Chargement des joueurs…</div></div><div class="source-line">Source : NBA_Go API (miroir communautaire public, sans clé API). Moyennes calculées à partir des totaux et du nombre de matchs ; données susceptibles d'être incomplètes ou retardées.</div></div></section>
 <section id="teams" class="page"><div class="card"><h2>Comparateur d'équipes</h2><p class="muted">Comparateur de contexte à compléter avec les données de tes sources. Les valeurs ne sont pas préremplies afin de ne pas inventer de statistiques.</p><div class="grid"><div><h3>Équipe A</h3><label class="field">Nom<input id="teamAName" placeholder="Équipe à domicile"></label><label class="field">Offensive Rating<input id="teamAOff" type="number" step=".1"></label><label class="field">Defensive Rating<input id="teamADef" type="number" step=".1"></label><label class="field">Pace<input id="teamAPace" type="number" step=".1"></label></div><div><h3>Équipe B</h3><label class="field">Nom<input id="teamBName" placeholder="Équipe extérieure"></label><label class="field">Offensive Rating<input id="teamBOff" type="number" step=".1"></label><label class="field">Defensive Rating<input id="teamBDef" type="number" step=".1"></label><label class="field">Pace<input id="teamBPace" type="number" step=".1"></label></div></div><button onclick="compareTeams()">Comparer les données saisies</button><div id="teamResult" class="note">Renseigne les indicateurs des deux équipes pour obtenir une comparaison.</div></div></section>
 <section id="props" class="page"><div class="card"><h2>Laboratoire Player Props</h2><p class="muted">Calculateur transparent : moyenne de saison, forme récente saisie, ajustement de minutes et comparaison à la ligne bookmaker.</p><div class="filters"><select id="propPlayer"><option value="">Charge d'abord les joueurs dans « Joueurs & stats »</option></select><select id="propMarket"><option value="points">Points</option><option value="totalRb">Rebonds</option><option value="assists">Passes</option><option value="threeFg">3 points marqués</option><option value="steals">Interceptions</option><option value="blocks">Contres</option></select></div><div class="filters"><label class="field">Moyenne récente (5 à 10 matchs)<input id="recentAvg" type="number" min="0" step=".1" placeholder="Saisie manuelle"></label><label class="field">Nombre de matchs récents<input id="recentCount" type="number" min="1" max="10" value="5"></label><label class="field">Ligne Winamax<input id="propLine" type="number" min="0" step=".5" placeholder="Ex. 24.5"></label><label class="field">Cote décimale<input id="propOdds" type="number" min="1.01" step=".01" placeholder="Ex. 1.85"></label><label class="field">Écart-type estimé<input id="propSd" type="number" min=".1" step=".1" value="6"></label></div><div class="filters"><label class="field">Ajustement minutes (%)<input id="minuteAdj" type="number" min="-30" max="30" step="1" value="0"></label><button onclick="calculateProp()">Calculer la projection</button><button onclick="usePlayerSeasonAverage()">Recharger moyenne saison</button></div><div id="propResult" class="note">Choisis un joueur chargé, renseigne si possible sa moyenne récente, la ligne et la cote, puis lance le calcul.</div><div class="source-line">La moyenne récente est saisie manuellement tant qu'une source fiable de game logs n'est pas intégrée. Probabilité indicative fondée sur une approximation normale et l'écart-type renseigné, pas sur un modèle validé.</div></div></section>
 <section id="model" class="page"><div class="card"><h2>Méthode de projection</h2><div class="grid"><div class="card"><b>1 · Base saison</b><p class="muted">Statistique par match calculée à partir des totaux et matchs joués.</p></div><div class="card"><b>2 · Forme récente</b><p class="muted">Moyenne des 5 à 10 derniers matchs à renseigner depuis les game logs.</p></div><div class="card"><b>3 · Minutes</b><p class="muted">Ajustement transparent si le temps de jeu attendu change.</p></div><div class="card"><b>4 · Probabilité</b><p class="muted">Approximation statistique à comparer à la probabilité implicite de la cote.</p></div></div><div class="note">Ce calculateur est un outil d'aide à l'analyse, pas un modèle prédictif certifié. Les absences, restrictions de minutes, adversaires et compositions doivent être vérifiés avant toute décision.</div></div></section>
@@ -117,91 +119,15 @@ function closeDetail(){document.getElementById('detailBackdrop').classList.remov
 function showDetail(html){document.getElementById('detailContent').innerHTML=html;document.getElementById('detailBackdrop').classList.add('open');document.body.style.overflow='hidden'}
 function statCard(label,value){return '<div class="detail-stat"><small>'+safeText(label)+'</small><strong>'+safeText(value??'—')+'</strong></div>'}
 function playerDetailStats(p){
- const games=Number(p.games)||0;const keys=[['POINTS', 'points'],['REBONDS','totalRb'],['PASSES','assists'],['3 POINTS','threeFg'],['INTERCEPTIONS','steals'],['CONTRES','blocks'],['MINUTES','minutesPg']];
- return keys.map(([label,key])=>statCard(label,avg(perGame(p,key)))).join('');
+ const keys=[['POINTS','points'],['REBONDS','totalRb'],['REBONDS OFF.','offensiveRb'],['REBONDS DÉF.','defensiveRb'],['PASSES','assists'],['3PTS RÉUSSIS','threeFg'],['3PTS TENTÉS','threeAttempts'],['3PTS %','threePercent','pct'],['TIRS RÉUSSIS','fieldGoals'],['TIRS TENTÉS','fieldAttempts'],['FG %','fieldPercent','pct'],['LANCERS RÉUSSIS','ft'],['LANCERS TENTÉS','ftAttempts'],['LF %','ftPercent','pct'],['INTERCEPTIONS','steals'],['CONTRES','blocks'],['PERTES DE BALLE','turnovers'],['FAUTES','personalFouls'],['MINUTES','minutesPg']];
+ return keys.map(([label,key,format])=>statCard(label,avg(format==='pct'?pct(p[key]):perGame(p,key))+(format==='pct'?'%':''))).join('');
 }
-const ESPN_TEAM_IDS={ATL:1,BOS:2,BKN:17,CHA:30,CHI:4,CLE:5,DAL:6,DEN:7,DET:8,GS:9,GSW:9,HOU:10,IND:11,LAC:12,LAL:13,MEM:29,MIA:14,MIL:15,MIN:16,NO:3,NOP:3,NY:18,NYK:18,OKC:25,ORL:19,PHI:20,PHX:21,POR:22,SAC:23,SA:24,SAS:24,TOR:28,UTA:26,UTAH:26,WSH:27,WAS:27};
-const athleteCache={};
-function normPlayerName(v){return String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim()}
-function findRosterAthletes(node,out=[]){
- if(!node||typeof node!=='object')return out;
- if(Array.isArray(node)){node.forEach(x=>findRosterAthletes(x,out));return out}
- if(node.id&&(node.fullName||node.displayName||node.firstName)&& (node.headshot||node.links||node.position))out.push(node);
- Object.values(node).forEach(v=>{if(v&&typeof v==='object')findRosterAthletes(v,out)});
- return out;
+const playerGaugeSpecs=[['PTS','points',40],['REB','totalRb',20],['OREB','offensiveRb',8],['DREB','defensiveRb',15],['AST','assists',15],['3PM','threeFg',8],['3PA','threeAttempts',15],['3P%','threePercent',50,'pct'],['FG%','fieldPercent',65,'pct'],['FT%','ftPercent',100,'pct'],['STL','steals',5],['BLK','blocks',5],['TOV','turnovers',8],['PF','personalFouls',6],['MIN','minutesPg',48]];
+function playerGauge(label,value,target,suffix=''){
+ const n=Math.max(0,Number(value)||0),w=Math.min(100,n/target*100);
+ return '<div class="player-gauge"><div class="gauge-head"><b>'+label+'</b><strong>'+avg(n)+suffix+'</strong></div><div class="gauge-track"><div class="gauge-fill" style="width:'+w.toFixed(1)+'%"></div></div><div class="gauge-foot">Repère visuel : '+target+suffix+'</div></div>';
 }
-async function resolveAthlete(p){
- const key=normPlayerName(p.playerName)+'|'+String(p.team||'');
- if(athleteCache[key])return athleteCache[key];
- let athlete=null;
- const teamId=ESPN_TEAM_IDS[String(p.team||'').toUpperCase()];
- if(teamId){
-  const rosterRes=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+teamId+'/roster',{headers:{'Accept':'application/json'}});
-  if(rosterRes.ok){
-   const roster=await rosterRes.json();
-   const list=findRosterAthletes(roster);
-   const exact=list.find(a=>normPlayerName(a.fullName||a.displayName||a.firstName+' '+a.lastName)===normPlayerName(p.playerName));
-   const match=exact||list.find(a=>normPlayerName(a.fullName||a.displayName||'').includes(normPlayerName(p.playerName)));
-   if(match){
-    const links=Array.isArray(match.links)?match.links:[];
-    const head=match.headshot?.href||match.headshot?.url||match.headshot||links.find(x=>x.rel?.includes('headshot'))?.href||'';
-    athlete={id:String(match.id),name:match.fullName||match.displayName||p.playerName,headshot:typeof head==='string'?head:''};
-   }
-  }
- }
- // The NBA_Go player id is the NBA Stats player id, suitable for the NBA CDN image URL.
- if(!athlete&&p.id)athlete={id:'',name:p.playerName,headshot:'https://cdn.nba.com/headshots/nba/latest/260x190/'+encodeURIComponent(p.id)+'.png'};
- if(athlete&&!athlete.headshot&&p.id)athlete.headshot='https://cdn.nba.com/headshots/nba/latest/260x190/'+encodeURIComponent(p.id)+'.png';
- if(!athlete)throw new Error('Profil introuvable pour '+p.playerName);
- athleteCache[key]=athlete;return athlete;
-}
-function findGameLogRows(data){
- const labels=data?.labels||data?.names||data?.displayNames||[];
- const events=data?.events||data?.gameLog?.events||[];
- if(Array.isArray(events)&&events.length)return {events,labels,names:data?.names||[]};
- let best=null;
- function walk(node){
-  if(!node||typeof node!=='object')return;
-  if(Array.isArray(node)){node.forEach(walk);return}
-  if(Array.isArray(node.events)&&node.events.length&&(!best||node.events.length>best.events.length))best={events:node.events,labels:node.labels||labels,names:node.names||data?.names||[]};
-  Object.values(node).forEach(v=>{if(v&&typeof v==='object')walk(v)});
- }
- walk(data);return best;
-}
-function renderRecentGames(log){
- if(!log?.events?.length)return '<div class="empty">Aucun historique disponible pour cette saison.</div>';
- const labels=log.labels||[],names=log.names||[];
- const rows=log.events.slice(-10).reverse();
- const cell=(e,keys,fallback)=>{const vals=Array.isArray(e.stats)?e.stats:(Array.isArray(e.statistics)?e.statistics:[]);const labelSet=names.length?names:labels;let i=labelSet.findIndex(l=>keys.some(k=>String(l).toLowerCase().includes(k)));if(i<0)i=labels.findIndex(l=>keys.some(k=>String(l).toLowerCase().includes(k)));const offset=Math.max(0,labels.length-vals.length);const idx=i>=0&&i>=offset?i-offset:i;let v=idx>=0&&idx<vals.length?vals[idx]:e[fallback];return v??'—'};
- return '<div class="table-scroll"><table class="detail-table"><thead><tr><th>Date</th><th>Adversaire</th><th>Rés.</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead><tbody>'+rows.map(e=>{
-  const opp=e.opponent?.abbreviation||e.opponent?.displayName||e.opponent?.name||e.opponentName||'—';
-  const date=e.date||e.gameDate||e.eventDate||'—';
-  const dateLabel=date==='—'?'—':new Date(date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
-  return '<tr><td>'+safeText(dateLabel)+'</td><td>'+safeText(opp)+'</td><td>'+safeText(e.gameResult||e.result||'—')+'</td><td>'+safeText(cell(e,['minutes','min'],'minutes'))+'</td><td><b>'+safeText(cell(e,['points','pts'],'points'))+'</b></td><td>'+safeText(cell(e,['rebounds','reb'],'rebounds'))+'</td><td>'+safeText(cell(e,['assists','ast'],'assists'))+'</td><td>'+safeText(cell(e,['threepointsmade','3pm','3pt'],'threePointsMade'))+'</td></tr>';
- }).join('')+'</tbody></table></div>';
-}
-async function loadPlayerRecent(p,index,athlete){
- const selectedSeason=Number(document.getElementById('playerSeason').value)||new Date().getFullYear();
- const espnSeason=selectedSeason+1;
- const photo=document.getElementById('playerHeroPhoto');
- const fallback=document.getElementById('playerPhotoFallback');
- if(photo&&athlete.headshot){photo.src=athlete.headshot;photo.style.display='block';photo.onerror=()=>{photo.onerror=null;photo.src='https://a.espncdn.com/i/headshots/nba/players/full/'+athlete.id+'.png';if(!athlete.id){photo.style.display='none';if(fallback)fallback.style.display='flex'}}}
- const status=document.getElementById('recentGamesStatus');if(status)status.textContent='Récupération des 10 derniers matchs…';
- const target=document.getElementById('recentGamesContent');
- try{
-  if(!athlete.id)throw new Error('Identifiant ESPN indisponible pour le game log');
-  const url='https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/'+encodeURIComponent(athlete.id)+'/gamelog?season='+espnSeason+'&seasontype=2';
-  const res=await fetch(url,{headers:{'Accept':'application/json'}});
-  if(!res.ok)throw new Error('Game log ESPN '+res.status);
-  const data=await res.json();const log=findGameLogRows(data);
-  if(target)target.innerHTML=renderRecentGames(log);
-  if(status)status.textContent=log?.events?.length?'Historique ESPN · '+Math.min(10,log.events.length)+' derniers matchs':'Aucun match retourné pour la saison '+selectedSeason+'-'+String(espnSeason).slice(-2)+'.';
- }catch(e){
-  if(status)status.textContent='Historique ESPN indisponible pour le moment.';
-  if(target)target.innerHTML='<div class="empty">Impossible de charger les 10 derniers matchs. La fiche saison reste disponible.</div>';
-  console.warn('ESPN gamelog:',e);
- }
-}
+function playerAllCategoryCharts(p){return playerGaugeSpecs.map(([label,key,target,format])=>playerGauge(label,format==='pct'?pct(p[key]):perGame(p,key),target,format==='pct'?'%':'')).join('')}
 function openPlayer(index){
  const p=allPlayers[index];if(!p)return;
  const adv=p.advanced||{};
@@ -209,10 +135,9 @@ function openPlayer(index){
  const title=safeText(p.playerName||'Joueur');
  let html='<div class="detail-head"><div><div class="detail-kicker">FICHE JOUEUR · '+safeText(season)+'</div><div class="detail-title" id="detailTitle">'+title+'</div><div class="muted">'+safeText(p.team||'Équipe inconnue')+' · '+safeText(p.position||'Poste non renseigné')+' · '+safeText(p.games??'—')+' matchs joués</div></div><button class="detail-close" onclick="closeDetail()" aria-label="Fermer">✕</button></div>';
  html+='<div class="player-hero"><div class="player-photo-wrap"><img id="playerHeroPhoto" alt="Photo de '+title+'" src="" loading="eager"><div id="playerPhotoFallback" class="player-photo-fallback">🏀</div></div><div class="player-hero-info"><div class="detail-kicker">PROFIL NBA</div><div class="detail-title">'+title+'</div><div class="muted">'+safeText(p.team||'—')+' · '+safeText(p.position||'—')+'</div><div class="muted">Saison '+safeText(season)+'</div></div></div>';
- html+='<div class="detail-section">Production par match</div><div class="detail-grid">'+playerDetailStats(p)+'</div>';
- const chartItems=[['PTS',perGame(p,'points')],['REB',perGame(p,'totalRb')],['AST',perGame(p,'assists')],['3PM',perGame(p,'threeFg')],['STL',perGame(p,'steals')],['BLK',perGame(p,'blocks')]];
- const maxVal=Math.max(1,...chartItems.map(x=>x[1]));
- html+='<div class="detail-section">Profil statistique · moyennes par match</div><div class="card" style="padding:14px">'+chartItems.map(x=>'<div style="display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:9px;align-items:center;margin:9px 0;font-size:12px"><b>'+x[0]+'</b><div style="height:9px;background:#26344a;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Math.max(2,x[1]/maxVal*100)+'%;background:linear-gradient(90deg,#8066d8,#49c99b);border-radius:9px"></div></div><strong style="text-align:right">'+avg(x[1])+'</strong></div>').join('')+'</div>';
+ html+='<div class="detail-section">Toutes les statistiques · moyennes par match</div><div class="detail-grid">'+playerDetailStats(p)+'</div>';
+ html+='<div class="detail-section">Jauges d’analyse par catégorie</div><div class="gauge-grid">'+playerAllCategoryCharts(p)+'</div>';
+ if(p.advanced){const a=p.advanced;html+='<div class="detail-section">Statistiques avancées</div><div class="detail-grid">'+statCard('PER',avg(a.per))+statCard('TRUE SHOOTING',avg(pct(a.tsPercent))+'%')+statCard('USAGE',avg(pct(a.usagePercent))+'%')+statCard('VORP',avg(a.vorp))+statCard('WIN SHARES',avg(a.winShares))+statCard('BPM',avg(a.bpm))+'</div>'}
  html+='<div class="detail-section">10 derniers matchs</div><div id="recentGamesStatus" class="source-line">Recherche du profil ESPN…</div><div id="recentGamesContent"><div class="detail-loading">Chargement de l’historique…</div></div>';
  html+='<div class="detail-section">Indicateurs avancés</div><div class="detail-grid">'+(p.advanced?statCard('PER',avg(Number(adv.per)||0))+statCard('TRUE SHOOTING',avg((Number(adv.tsPercent)||0)*100)+'%')+statCard('USAGE',avg(Number(adv.usagePercent)||0)+'%')+statCard('VORP',avg(Number(adv.vorp)||0)):statCard('DONNÉES AVANCÉES','Indisponibles'))+'</div>';
  html+='<div class="detail-section">Informations et lecture</div><div class="card"><div class="muted">Équipe : <b>'+safeText(p.team||'—')+'</b> · Poste : <b>'+safeText(p.position||'—')+'</b> · Matchs joués : <b>'+safeText(p.games??'—')+'</b></div><p class="muted">Les barres comparent les catégories statistiques du joueur entre elles ; elles ne représentent pas un classement face aux autres joueurs.</p></div>';
@@ -283,47 +208,46 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
 const NBA_STATS_API='https://api.server.nbaapi.com/api/playertotals';
 let allPlayers=[];let advancedPlayers=[];
 const ADVANCED_STATS_API='https://api.server.nbaapi.com/api/playeradvancedstats';
-const statKeys={points:'points',total_rb:'totalRb',assists:'assists',three_fg:'threeFg',steals:'steals',blocks:'blocks'};
-function perGame(p,k){const n=Number(p.games)||0;const raw=Number(p[k])||0;return n>0?raw/n:0}
-function avg(v){return v.toFixed(1)}
+const statKeys={points:'points',total_rb:'totalRb',assists:'assists',three_fg:'threeFg',steals:'steals',blocks:'blocks',turnovers:'turnovers',minutes_pg:'minutesPg',three_percent:'threePercent',field_percent:'fieldPercent',ft_percent:'ftPercent'};
+const totalStatKeys=new Set(['points','totalRb','offensiveRb','defensiveRb','assists','threeFg','threeAttempts','twoFg','twoAttempts','fieldGoals','fieldAttempts','ft','ftAttempts','steals','blocks','turnovers','personalFouls','gamesStarted','minutesPg']);
+function perGame(p,k){const n=Number(p.games)||0;const raw=Number(p[k])||0;return totalStatKeys.has(k)&&n>0?raw/n:raw}
+function avg(v){return (Number(v)||0).toFixed(1)}
+function pct(v){const n=Number(v)||0;return (n>0&&n<=1?n*100:n)}
+async function fetchAllPages(endpoint,params){
+ const pageSize=500;let page=1,all=[],pages=1;
+ do{
+  const q=new URLSearchParams({...params,page:String(page),pageSize:String(pageSize)});
+  const res=await fetch(endpoint+'?'+q.toString(),{headers:{'Accept':'application/json'}});
+  if(!res.ok)throw new Error('API '+res.status+' sur '+endpoint);
+  const json=await res.json();const rows=Array.isArray(json.data)?json.data:[];
+  all=all.concat(rows);pages=Math.max(1,Number(json.pagination?.pages)||1);page++;
+  if(!rows.length)break;
+ }while(page<=pages&&page<=20);
+ return {data:all,pages:Math.min(pages,20)};
+}
 async function loadPlayers(){
- const season=document.getElementById('playerSeason').value;
- const sort=document.getElementById('playerSort').value;
- const status=document.getElementById('playersStatus');
- status.textContent='Récupération des statistiques de la saison '+season+'…';
- document.getElementById('playersTable').innerHTML='<div class="empty">Chargement des statistiques…</div>';
+ const season=document.getElementById('playerSeason').value,status=document.getElementById('playersStatus');
+ status.textContent='Récupération de tous les joueurs et de leurs statistiques · saison '+season+'…';
+ document.getElementById('playersTable').innerHTML='<div class="empty">Chargement de tous les joueurs…</div>';
  try{
-  const url=NBA_STATS_API+'?season='+encodeURIComponent(season)+'&page=1&pageSize=500&sortBy='+encodeURIComponent(sort)+'&ascending=false&isPlayoff=false';
-  const advancedUrl=ADVANCED_STATS_API+'?season='+encodeURIComponent(season)+'&page=1&pageSize=500&sortBy=win_shares&ascending=false&isPlayoff=false';
-  const [res,advRes]=await Promise.all([fetch(url,{headers:{'Accept':'application/json'}}),fetch(advancedUrl,{headers:{'Accept':'application/json'}})]);
-  if(!res.ok)throw new Error('API statistiques : '+res.status);
-  const json=await res.json();
-  allPlayers=Array.isArray(json.data)?json.data:[];
-  if(!allPlayers.length)throw new Error('Aucune statistique renvoyée pour cette saison.');
-  advancedPlayers=[];
-  if(advRes.ok){const advJson=await advRes.json();advancedPlayers=Array.isArray(advJson.data)?advJson.data:[];}
+  const [totals,advanced]=await Promise.all([fetchAllPages(NBA_STATS_API,{season,isPlayoff:'false',sortBy:'points',ascending:'false'}),fetchAllPages(ADVANCED_STATS_API,{season,isPlayoff:'false',sortBy:'win_shares',ascending:'false'})]);
+  allPlayers=totals.data;if(!allPlayers.length)throw new Error('Aucune statistique renvoyée pour cette saison.');
+  advancedPlayers=advanced.data;
   const advancedByKey=new Map(advancedPlayers.map(a=>[(String(a.playerName||'').toLowerCase().trim()+'|'+String(a.team||'').toUpperCase()),a]));
   allPlayers.forEach(p=>{p.advanced=advancedByKey.get(String(p.playerName||'').toLowerCase().trim()+'|'+String(p.team||'').toUpperCase())||null;});
-  const teams=[...new Set(allPlayers.map(p=>p.team).filter(Boolean))].sort();
-  const sel=document.getElementById('playerTeam');const chosen=sel.value;
+  const teams=[...new Set(allPlayers.map(p=>p.team).filter(Boolean))].sort(),sel=document.getElementById('playerTeam'),chosen=sel.value;
   sel.innerHTML='<option value="">Toutes les équipes</option>'+teams.map(t=>'<option value="'+safeText(t)+'">'+safeText(t)+'</option>').join('');
   if(teams.includes(chosen))sel.value=chosen;
-  status.textContent=allPlayers.length+' joueurs chargés · saison '+season+' · '+(advancedPlayers.length?'indicateurs avancés connectés':'indicateurs avancés indisponibles')+' · tri : '+document.getElementById('playerSort').selectedOptions[0].text;
+  status.textContent=allPlayers.length+' lignes joueurs chargées · '+teams.length+' équipes · saison '+season+' · pagination complète · statistiques avancées : '+advancedPlayers.length+' lignes.';
   filterPlayers();populatePropPlayers();
- }catch(err){
-  allPlayers=[];document.getElementById('playersTable').innerHTML='<div class="empty">Statistiques indisponibles pour le moment. Réessayez plus tard.</div>';
-  status.textContent='Flux statistiques indisponible';console.error('NBA player stats:',err);
- }
+ }catch(err){allPlayers=[];document.getElementById('playersTable').innerHTML='<div class="empty">Statistiques indisponibles pour le moment. Réessayez plus tard.</div>';status.textContent='Flux statistiques indisponible : '+safeText(err.message);console.error('NBA player stats:',err)}
 }
 function filterPlayers(){
- const q=document.getElementById('playerSearch').value.trim().toLowerCase();
- const team=document.getElementById('playerTeam').value;
- const k=statKeys[document.getElementById('playerSort').value]||'points';
- const rows=allPlayers.filter(p=>(!q||String(p.playerName||'').toLowerCase().includes(q))&&(!team||p.team===team));
- const html='<div class="player-row head"><b>Joueur / équipe</b><span>MJ</span><span>PTS</span><span>REB</span><span>AST</span><span>3PM</span><span>MIN/M</span></div>'+rows.map((p,i)=>'<div class="player-row" role="button" tabindex="0" onclick="openPlayer('+allPlayers.indexOf(p)+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPlayer('+allPlayers.indexOf(p)+')}"><b>'+safeText(p.playerName||'Joueur')+'<br><small class="muted">'+safeText(p.team||'—')+' · '+safeText(p.position||'')+'</small><br><small class="advanced-line">'+(p.advanced?'PER '+avg(Number(p.advanced.per)||0)+' · TS '+avg((Number(p.advanced.tsPercent)||0)*100)+'% · USG '+avg(Number(p.advanced.usagePercent)||0)+'% · VORP '+avg(Number(p.advanced.vorp)||0):'Avancées indisponibles')+'</small></b><span>'+safeText(p.games??'—')+'</span><span>'+avg(perGame(p,'points'))+'</span><span>'+avg(perGame(p,'totalRb'))+'</span><span>'+avg(perGame(p,'assists'))+'</span><span>'+avg(perGame(p,'threeFg'))+'</span><span>'+avg(perGame(p,'minutesPg'))+'</span></div>').join('');
+ const q=document.getElementById('playerSearch').value.trim().toLowerCase(),team=document.getElementById('playerTeam').value,sort=document.getElementById('playerSort').value,k=statKeys[sort]||'points';
+ const rows=allPlayers.filter(p=>(!q||String(p.playerName||'').toLowerCase().includes(q))&&(!team||p.team===team)).sort((a,b)=>perGame(b,k)-perGame(a,k));
+ const html='<div class="player-row head"><b>Joueur / équipe</b><span>MJ</span><span>PTS</span><span>REB</span><span>AST</span><span>3PM</span><span>MIN/M</span></div>'+rows.map(p=>'<div class="player-row" role="button" tabindex="0" onclick="openPlayer('+allPlayers.indexOf(p)+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPlayer('+allPlayers.indexOf(p)+')}"><b>'+safeText(p.playerName||'Joueur')+'<br><small class="muted">'+safeText(p.team||'—')+' · '+safeText(p.position||'')+'</small><br><small class="advanced-line">'+(p.advanced?'PER '+avg(p.advanced.per)+' · TS '+avg(pct(p.advanced.tsPercent))+'% · USG '+avg(pct(p.advanced.usagePercent))+'%':'Avancées indisponibles')+'</small></b><span>'+safeText(p.games??'—')+'</span><span>'+avg(perGame(p,'points'))+'</span><span>'+avg(perGame(p,'totalRb'))+'</span><span>'+avg(perGame(p,'assists'))+'</span><span>'+avg(perGame(p,'threeFg'))+'</span><span>'+avg(perGame(p,'minutesPg'))+'</span></div>').join('');
  document.getElementById('playersTable').innerHTML=rows.length?html:'<div class="empty">Aucun joueur ne correspond à cette recherche.</div>';
 }
-
 const ESPN_SCOREBOARD='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
 const dateInput=document.getElementById('gameDate');
 const gamesDateInput=document.getElementById('gamesDate');
