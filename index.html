@@ -43,7 +43,7 @@ function filterPlayers(){
  const team=document.getElementById('playerTeam').value;
  const k=statKeys[document.getElementById('playerSort').value]||'points';
  const rows=allPlayers.filter(p=>(!q||String(p.playerName||'').toLowerCase().includes(q))&&(!team||p.team===team));
- const html='<div class="player-row head"><b>Joueur / équipe</b><span>MJ</span><span>PTS</span><span>REB</span><span>AST</span><span>3PM</span><span>MIN/M</span></div>'+rows.map(p=>'<div class="player-row"><b>'+safeText(p.playerName||'Joueur')+'<br><small class="muted">'+safeText(p.team||'—')+' · '+safeText(p.position||'')+'</small></b><span>'+safeText(p.games??'—')+'</span><span>'+avg(perGame(p,'points'))+'</span><span>'+avg(perGame(p,'totalRb'))+'</span><span>'+avg(perGame(p,'assists'))+'</span><span>'+avg(perGame(p,'threeFg'))+'</span><span>'+avg((Number(p.minutesPg)||0)/60)+'</span></div>').join('');
+ const html='<div class="player-row head"><b>Joueur / équipe</b><span>MJ</span><span>PTS</span><span>REB</span><span>AST</span><span>3PM</span><span>MIN/M</span></div>'+rows.map(p=>'<div class="player-row"><b>'+safeText(p.playerName||'Joueur')+'<br><small class="muted">'+safeText(p.team||'—')+' · '+safeText(p.position||'')+'</small></b><span>'+safeText(p.games??'—')+'</span><span>'+avg(perGame(p,'points'))+'</span><span>'+avg(perGame(p,'totalRb'))+'</span><span>'+avg(perGame(p,'assists'))+'</span><span>'+avg(perGame(p,'threeFg'))+'</span><span>'+avg(perGame(p,'minutesPg'))+'</span></div>').join('');
  document.getElementById('playersTable').innerHTML=rows.length?html:'<div class="empty">Aucun joueur ne correspond à cette recherche.</div>';
 }
 
