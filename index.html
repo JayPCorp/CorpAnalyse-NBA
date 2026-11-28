@@ -125,8 +125,12 @@ function openPlayer(index){
  const title=safeText(p.playerName||'Joueur');
  let html='<div class="detail-head"><div><div class="detail-kicker">FICHE JOUEUR · '+safeText(season)+'</div><div class="detail-title" id="detailTitle">'+title+'</div><div class="muted">'+safeText(p.team||'Équipe inconnue')+' · '+safeText(p.position||'Poste non renseigné')+' · '+safeText(p.games??'—')+' matchs joués</div></div><button class="detail-close" onclick="closeDetail()" aria-label="Fermer">✕</button></div>';
  html+='<div class="detail-section">Production par match</div><div class="detail-grid">'+playerDetailStats(p)+'</div>';
+ const chartItems=[['PTS',perGame(p,'points')],['REB',perGame(p,'totalRb')],['AST',perGame(p,'assists')],['3PM',perGame(p,'threeFg')],['STL',perGame(p,'steals')],['BLK',perGame(p,'blocks')]];
+ const maxVal=Math.max(1,...chartItems.map(x=>x[1]));
+ html+='<div class="detail-section">Profil statistique · moyennes par match</div><div class="card" style="padding:14px">'+chartItems.map(x=>'<div style="display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:9px;align-items:center;margin:9px 0;font-size:12px"><b>'+x[0]+'</b><div style="height:9px;background:#26344a;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Math.max(2,x[1]/maxVal*100)+'%;background:linear-gradient(90deg,#8066d8,#49c99b);border-radius:9px"></div></div><strong style="text-align:right">'+avg(x[1])+'</strong></div>').join('')+'</div>';
  html+='<div class="detail-section">Indicateurs avancés</div><div class="detail-grid">'+(p.advanced?statCard('PER',avg(Number(adv.per)||0))+statCard('TRUE SHOOTING',avg((Number(adv.tsPercent)||0)*100)+'%')+statCard('USAGE',avg(Number(adv.usagePercent)||0)+'%')+statCard('VORP',avg(Number(adv.vorp)||0)):statCard('DONNÉES AVANCÉES','Indisponibles'))+'</div>';
- html+='<div class="note">Données de saison issues de l’API communautaire. Les moyennes sont calculées à partir des totaux et des matchs joués. Cette fiche ne contient pas encore l’historique match par match.</div>';
+ html+='<div class="detail-section">Informations et lecture</div><div class="card"><div class="muted">Équipe : <b>'+safeText(p.team||'—')+'</b> · Poste : <b>'+safeText(p.position||'—')+'</b> · Matchs joués : <b>'+safeText(p.games??'—')+'</b></div><p class="muted">Les barres comparent les catégories statistiques du joueur entre elles ; elles ne représentent pas un classement face aux autres joueurs.</p></div>';
+ html+='<div class="note">Données de saison issues de l’API communautaire. Moyennes calculées à partir des totaux et matchs joués. L’historique match par match et les graphiques de forme récente ne sont pas encore connectés.</div>';
  html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button onclick="selectPlayerForProps('+index+')">Analyser ses Player Props</button></div>';
  showDetail(html);
 }
@@ -135,6 +139,27 @@ function summaryStatValue(stats,patterns){
  const s=Array.isArray(stats)?stats:[];
  const found=s.find(x=>patterns.some(p=>String(x.name||x.abbreviation||x.displayName||'').toLowerCase().includes(p)));
  return found?(found.displayValue??found.value??'—'):'—';
+}
+const gameEventCache={};
+async function fetchTeamContext(teamId){
+ const base='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+encodeURIComponent(teamId);
+ const urls=[base+'/record',base+'/leaders'];
+ const results=await Promise.all(urls.map(u=>fetch(u,{headers:{'Accept':'application/json'}}).then(r=>r.ok?r.json():null).catch(()=>null)));
+ return {record:results[0],leaders:results[1]};
+}
+function recordText(data){
+ const items=data?.items||data?.team?.record?.items||data?.records||[];
+ const overall=items.find(x=>String(x.type||x.name||'').toLowerCase().includes('total'))||items[0];
+ if(!overall)return 'Bilan non disponible';
+ const stats=overall.stats||[];
+ const get=k=>stats.find(x=>String(x.name||x.abbreviation||'').toLowerCase()===k)?.displayValue;
+ const summary=overall.summary||overall.displayValue;
+ return summary||((get('wins')&&get('losses'))?get('wins')+'–'+get('losses'):'Bilan non disponible');
+}
+function leaderRows(data){
+ const cats=data?.leaders||data?.categories||[];
+ if(!Array.isArray(cats))return [];
+ return cats.slice(0,8).map(c=>{const leader=(c.leaders||[])[0];return {name:c.displayName||c.name||c.abbreviation||'Statistique',value:leader?.displayValue||leader?.value||'—',player:leader?.athlete?.displayName||leader?.athlete?.fullName||''}});
 }
 async function openGame(eventId){
  if(!eventId)return;
@@ -148,12 +173,15 @@ async function openGame(eventId){
   const home=competitors.find(x=>x.homeAway==='home')||competitors[1]||{};
   const boxTeams=d.boxscore?.teams||[];
   const getTeamStats=(team)=>{const byId=boxTeams.find(t=>String(t.team?.id)===String(team.id));return byId?.statistics||team.statistics||[]};
+  const [awayContext,homeContext]=await Promise.all([away.id?fetchTeamContext(away.id):null,home.id?fetchTeamContext(home.id):null]);
+  const awayLeaders=leaderRows(awayContext?.leaders),homeLeaders=leaderRows(homeContext?.leaders);
   const name=t=>t.team?.displayName||t.team?.name||t.team?.abbreviation||'Équipe';
   const statsTable=(team)=>{const st=getTeamStats(team);if(!st.length)return '<p class="muted">Les statistiques détaillées de cette équipe ne sont pas encore fournies par le flux.</p>';return '<table class="detail-table"><thead><tr><th>Indicateur</th><th>Valeur</th></tr></thead><tbody>'+st.map(s=>'<tr><td>'+safeText(s.label||s.name||s.abbreviation||'Statistique')+'</td><td><b>'+safeText(s.displayValue??s.value??'—')+'</b></td></tr>').join('')+'</tbody></table>'};
   const status=d.header?.competitions?.[0]?.status?.type?.detail||d.header?.competitions?.[0]?.status?.type?.description||'Match NBA';
   let html='<div class="detail-head"><div><div class="detail-kicker">MATCH NBA · RAPPORT DE MATCH</div><div class="detail-title" id="detailTitle">'+safeText(name(away))+' vs '+safeText(name(home))+'</div><div class="muted">'+safeText(status)+'</div></div><button class="detail-close" onclick="closeDetail()">✕</button></div>';
   html+='<div class="detail-grid">'+statCard('SCORE '+name(away),away.score??'—')+statCard('SCORE '+name(home),home.score??'—')+statCard('STATUT',status)+statCard('SOURCE','ESPN')+'</div>';
-  html+='<div class="detail-section">Statistiques des équipes</div><div class="detail-two"><div class="card"><b>'+safeText(name(away))+'</b>'+statsTable(away)+'</div><div class="card"><b>'+safeText(name(home))+'</b>'+statsTable(home)+'</div></div>';
+  html+='<div class="detail-section">Forme des équipes · saison en cours</div><div class="detail-two"><div class="card"><b>'+safeText(name(away))+'</b><p class="muted">Bilan : <b>'+safeText(recordText(awayContext?.record))+'</b></p>'+((awayLeaders.length)?'<table class="detail-table"><thead><tr><th>Meilleures statistiques</th><th>Valeur</th></tr></thead><tbody>'+awayLeaders.map(x=>'<tr><td>'+safeText(x.name)+(x.player?'<br><small class="muted">'+safeText(x.player)+'</small>':'')+'</td><td><b>'+safeText(x.value)+'</b></td></tr>').join('')+'</tbody></table>':'<p class="muted">Leaders d’équipe non disponibles.</p>')+'</div><div class="card"><b>'+safeText(name(home))+'</b><p class="muted">Bilan : <b>'+safeText(recordText(homeContext?.record))+'</b></p>'+((homeLeaders.length)?'<table class="detail-table"><thead><tr><th>Meilleures statistiques</th><th>Valeur</th></tr></thead><tbody>'+homeLeaders.map(x=>'<tr><td>'+safeText(x.name)+(x.player?'<br><small class="muted">'+safeText(x.player)+'</small>':'')+'</td><td><b>'+safeText(x.value)+'</b></td></tr>').join('')+'</tbody></table>':'<p class="muted">Leaders d’équipe non disponibles.</p>')+'</div></div>';
+  html+='<div class="detail-section">Statistiques de ce match</div><div class="detail-two"><div class="card"><b>'+safeText(name(away))+'</b>'+statsTable(away)+'</div><div class="card"><b>'+safeText(name(home))+'</b>'+statsTable(home)+'</div></div>';
   if(!boxTeams.length&&!away.statistics&&!home.statistics)html+='<div class="note">ESPN ne fournit pas encore les statistiques détaillées pour ce match. Pour un match à venir, les statistiques de match n’existent pas encore : seules les données de saison et les tendances d’équipe pourront être affichées.</div>';
   else html+='<div class="source-line">Source : flux public ESPN. Les statistiques affichées dépendent de leur disponibilité et du statut du match.</div>';
   document.getElementById('detailContent').innerHTML=html;
@@ -214,6 +242,7 @@ function syncDateAndLoad(v){dateInput.value=v;gamesDateInput.value=v;loadGames()
 function shiftDate(delta){const d=new Date(selectedDate()+'T12:00:00');d.setDate(d.getDate()+delta);syncDateAndLoad(localDateValue(d))}
 function safeText(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function renderGames(events){
+ Object.keys(gameEventCache).forEach(k=>delete gameEventCache[k]);
  const html=events.length?events.map(ev=>{
   const sides=ev.competitions?.[0]?.competitors||[];
   const away=sides.find(x=>x.homeAway==='away')||sides[0];const home=sides.find(x=>x.homeAway==='home')||sides[1];
@@ -224,6 +253,7 @@ function renderGames(events){
   const center=live||completed?score(away)+' – '+score(home):'VS';
   const team=(x,align)=>'<div class="club '+align+'">'+(x.team?.logo?'<img src="'+safeText(x.team.logo)+'" alt="">':'')+'<b>'+safeText(x.team?.displayName||x.team?.abbreviation||'Équipe')+'</b></div>';
   const tip=ev.date?new Date(ev.date).toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Horaire à confirmer';
+  gameEventCache[String(ev.id)]={event:ev,away,home};
   return '<article class="game" role="button" tabindex="0" aria-label="Voir les statistiques de '+safeText(away.team?.displayName||'équipe')+' contre '+safeText(home.team?.displayName||'équipe')+'" onclick="openGame(\''+safeText(ev.id)+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openGame(\''+safeText(ev.id)+'\')}">'+team(away,'away')+'<div><div class="score">'+center+'</div><div class="game-status">'+(live?'● ':'')+state+'</div><div class="game-status date">'+safeText(tip)+' · Paris</div></div>'+team(home,'home')+'</article>';
  }).filter(Boolean).join(''):'<div class="empty">Aucun match NBA répertorié à cette date.</div>';
  ['homeGames','gamesList'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=html});
