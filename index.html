@@ -140,29 +140,35 @@ async function resolveAthlete(p){
  return {id:String(a.id),headshot:a.headshot?.href||a.headshot?.url||a.headshot||''};
 }
 function normalizeLog(d){
- const labels=d?.names||d?.labels||d?.displayNames||[],events=d?.events||d?.gameLog?.events||[];
- const fieldMap={min:'minutes',minutes:'minutes',pts:'points',points:'points',reb:'rebounds',rebounds:'rebounds',ast:'assists',assists:'assists',stl:'steals',steals:'steals',blk:'blocks',blocks:'blocks',to:'turnovers',tov:'turnovers',turnovers:'turnovers',fg3m:'threepointsmade',threepointsmade:'threepointsmade','3pm':'threepointsmade',oreb:'offensiverebounds',offensiverebounds:'offensiverebounds',dreb:'defensiverebounds',defensiverebounds:'defensiverebounds'};
- const numeric=(v)=>{if(v===null||v===undefined||v==='')return null;const m=String(v).trim().match(/^-?\\d+(?:\\.\\d+)?/);return m?Number(m[0]):null};
+ const rawLabels=d?.names||d?.labels||d?.displayNames||[];
+ const events=Array.isArray(d?.events)?d.events:(d?.gameLog?.events||[]);
+ const fieldMap={min:'minutes',minutes:'minutes',pts:'points',points:'points',reb:'rebounds',rebounds:'rebounds',ast:'assists',assists:'assists',stl:'steals',steals:'steals',blk:'blocks',blocks:'blocks',to:'turnovers',tov:'turnovers',turnovers:'turnovers',fg3m:'threepointsmade',threepointsmade:'threepointsmade','3pm':'threepointsmade','3pt':'threepointsmade',oreb:'offensiverebounds',offensiverebounds:'offensiverebounds',dreb:'defensiverebounds',defensiverebounds:'defensiverebounds'};
+ const labelKey=x=>String(typeof x==='object'?(x.abbreviation||x.name||x.displayName||x.shortDisplayName||''):x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const numeric=v=>{if(v===null||v===undefined||v==='')return null;const m=String(typeof v==='object'?(v.displayValue??v.value??v.text??''):v).trim().match(/^-?\\d+(?:\\.\\d+)?/);return m?Number(m[0]):null};
  const attach=(event,statLabels,values)=>{
-  const out={...event},clean=(statLabels||[]).map(x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''));
-  let offset=Math.max(0,clean.length-(values||[]).length);
-  clean.slice(offset).forEach((key,i)=>{const target=fieldMap[key],v=values[i];if(target&&v!==undefined){const n=numeric(v);if(n!==null)out[target]=n}});
+  const out={...event},labs=Array.isArray(statLabels)?statLabels:[];
+  const vals=Array.isArray(values)?values:[];
+  let offset=Math.max(0,labs.length-vals.length),mapped=0;
+  labs.slice(offset).forEach((label,i)=>{const target=fieldMap[labelKey(label)],n=numeric(vals[i]);if(target&&n!==null){out[target]=n;mapped++}});
   if(out.points===undefined&&out.pts!==undefined)out.points=numeric(out.pts);
   if(out.threepointsmade===undefined&&out.threePointsMade!==undefined)out.threepointsmade=numeric(out.threePointsMade);
-  return out;
+  return {event:out,mapped};
  };
- if(Array.isArray(events)&&events.length){
-  const out=events.map(e=>attach(e,labels,e.stats||e.statistics||[]));
-  if(out.some(e=>e.points!==undefined||e.rebounds!==undefined||e.assists!==undefined))return{labels,events:out};
+ if(events.length){
+  const parsed=events.map(e=>attach(e,rawLabels,e.stats||e.statistics||[]));
+  if(parsed.some(x=>x.mapped>0))return{labels:rawLabels,events:parsed.map(x=>x.event)};
  }
- // ESPN's newer response nests stat rows in seasonTypes/categories and metadata in an event dictionary.
- const metadata=d?.events&& !Array.isArray(d.events)?d.events:{};
+ const metadata=d?.events&&!Array.isArray(d.events)?d.events:{};
  const rows=[];
- (d?.seasonTypes||[]).forEach(st=>(st.categories||[]).forEach(cat=>(cat.events||[]).forEach(row=>{
-  const meta=metadata[row.eventId]||metadata[String(row.eventId)]||{};
-  rows.push(attach({...meta,id:row.eventId},cat.labels||labels,row.stats||[]));
- })));
- if(rows.length)return{labels,events:rows};
+ (d?.seasonTypes||[]).forEach(st=>(st.categories||[]).forEach(cat=>{
+  const labels=cat.labels||cat.names||cat.displayNames||st.labels||st.names||rawLabels;
+  (cat.events||[]).forEach(row=>{
+   const meta=metadata[row.eventId]||metadata[String(row.eventId)]||{};
+   const parsed=attach({...meta,id:row.eventId},labels,row.stats||row.statistics||[]);
+   rows.push({...parsed.event,__mappedStats:parsed.mapped});
+  });
+ }));
+ if(rows.length&&rows.some(x=>x.__mappedStats>0)){rows.forEach(x=>delete x.__mappedStats);return{labels:rawLabels,events:rows}}
  return null;
 }
 function logStat(g,k){const map={PTS:['points','pts'],REB:['rebounds','reb'],AST:['assists','ast'],'3PTS':['threepointsmade','fg3m','3pm'],STL:['steals','stl'],BLK:['blocks','blk'],TOV:['turnovers','tov'],PRA:['pra']};for(const key of map[k]||[k.toLowerCase()])if(g[key]!==undefined)return Number(g[key])||0;if(k==='PRA')return logStat(g,'PTS')+logStat(g,'REB')+logStat(g,'AST');const vals=g.stats||g.statistics||[],labs=g.labels||g.names||[],i=labs.findIndex(x=>(map[k]||[]).some(z=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'').includes(z)));return i>=0?Number(vals[i])||0:0}
