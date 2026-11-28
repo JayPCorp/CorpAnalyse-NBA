@@ -130,6 +130,7 @@ function openPlayer(index){
  html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button onclick="document.getElementById(\'propPlayer\').value='+JSON.stringify(p.playerName+'|'+p.team)+';go(\'props\',document.querySelectorAll(\'.nav button\')[4]);closeDetail()">Analyser ses Player Props</button></div>';
  showDetail(html);
 }
+function selectPlayerForProps(index){const p=allPlayers[index];if(!p)return;populatePropPlayers();document.getElementById('propPlayer').value=p.playerName+'|'+p.team;go('props',document.querySelectorAll('.nav button')[4]);closeDetail()}
 function summaryStatValue(stats,patterns){
  const s=Array.isArray(stats)?stats:[];
  const found=s.find(x=>patterns.some(p=>String(x.name||x.abbreviation||x.displayName||'').toLowerCase().includes(p)));
